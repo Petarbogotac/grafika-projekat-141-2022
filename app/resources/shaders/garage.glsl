@@ -27,6 +27,8 @@ in vec3 frag_position;
 in vec3 normal;
 
 uniform vec3 object_color;
+uniform float object_alpha;
+
 uniform vec3 light_direction;
 uniform vec3 light_color;
 uniform float ambient_strength;
@@ -44,5 +46,5 @@ void main() {
 
     vec3 result = (ambient + diffuse) * object_color;
 
-    frag_color = vec4(result, 1.0);
+    frag_color = vec4(result, object_alpha);
 }

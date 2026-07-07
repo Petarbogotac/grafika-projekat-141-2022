@@ -18,6 +18,9 @@ protected:
     void initialize() override {
         engine::graphics::OpenGL::enable_depth_testing();
 
+        CHECKED_GL_CALL(glEnable, GL_BLEND);
+        CHECKED_GL_CALL(glBlendFunc, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
+
         m_shader = engine::core::Controller::get<engine::resources::ResourcesController>()->shader("garage");
 
         setup_cube();
@@ -29,7 +32,7 @@ protected:
 
         const auto platform = engine::core::Controller::get<engine::platform::PlatformController>();
 
-        const float width  = static_cast<float>(platform->window()->width());
+        const float width = static_cast<float>(platform->window()->width());
         const float height = static_cast<float>(platform->window()->height());
 
         const glm::mat4 view =
@@ -57,6 +60,8 @@ protected:
         draw_cube(glm::vec3(4.0F, 2.5F, 0.0F), glm::vec3(0.15F, 5.0F, 10.0F), glm::vec3(0.46F, 0.46F, 0.44F));
 
         draw_cube(glm::vec3(0.0F, 5.0F, 0.0F), glm::vec3(8.0F, 0.15F, 10.0F), glm::vec3(0.36F, 0.36F, 0.35F));
+
+        draw_car();
 
         CHECKED_GL_CALL(glBindVertexArray, 0);
     }
@@ -130,13 +135,220 @@ private:
         CHECKED_GL_CALL(glBindVertexArray, 0);
     }
 
-    void draw_cube(const glm::vec3 &position, const glm::vec3 &scale, const glm::vec3 &color) const {
+    void draw_car_part(const glm::vec3 &car_position, const glm::vec3 &local_position, const glm::vec3 &scale,
+                       const glm::vec3 &color, float alpha, float car_rotation
+    ) const {
+        glm::mat4 rotation(1.0F);
+        rotation = glm::rotate(rotation, car_rotation, glm::vec3(0.0F, 1.0F, 0.0F));
+
+        const glm::vec3 rotated_position = glm::vec3(rotation * glm::vec4(local_position, 1.0F));
+
+        draw_cube(car_position + rotated_position, scale, color, alpha, car_rotation);
+    }
+
+    void draw_car() const {
+        const glm::vec3 car_position(0.0F, 0.0F, -1.0F);
+        const float car_rotation = glm::radians(90.0F);
+
+        // Donje deo
+        draw_car_part(
+            car_position,
+            glm::vec3(0.0F, 0.75F, 0.0F),
+            glm::vec3(2.55F, 0.95F, 3.45F),
+            glm::vec3(0.10F, 0.22F, 0.42F),
+            1.0F,
+            car_rotation
+        );
+        
+        // Hauba
+        draw_car_part(
+            car_position,
+            glm::vec3(0.0F, 1.12F, 1.15F),
+            glm::vec3(2.15F, 0.28F, 1.15F),
+            glm::vec3(0.07F, 0.16F, 0.32F),
+            1.0F,
+            car_rotation
+        );
+
+        // Gornji deo
+        draw_car_part(
+            car_position,
+            glm::vec3(0.0F, 1.45F, -0.35F),
+            glm::vec3(1.65F, 1.05F, 1.55F),
+            glm::vec3(0.08F, 0.18F, 0.35F),
+            1.0F,
+            car_rotation
+        );
+
+        // Prednja šoferka
+        draw_car_part(
+            car_position,
+            glm::vec3(0.0F, 1.55F, 0.45F),
+            glm::vec3(1.25F, 0.50F, 0.08F),
+            glm::vec3(0.35F, 0.65F, 0.90F),
+            0.25F,
+            car_rotation
+        );
+
+        // Zadnje staklo
+        draw_car_part(
+            car_position,
+            glm::vec3(0.0F, 1.55F, -1.20F),
+            glm::vec3(1.25F, 0.50F, 0.08F),
+            glm::vec3(0.35F, 0.65F, 0.90F),
+            0.25F,
+            car_rotation
+        );
+
+        // Levi bočni prozor
+        draw_car_part(
+            car_position,
+            glm::vec3(-0.86F, 1.50F, -0.35F),
+            glm::vec3(0.08F, 0.52F, 0.95F),
+            glm::vec3(0.30F, 0.60F, 0.85F),
+            0.25F,
+            car_rotation
+        );
+
+        // Desni bočni prozor
+        draw_car_part(
+            car_position,
+            glm::vec3(0.86F, 1.50F, -0.35F),
+            glm::vec3(0.08F, 0.52F, 0.95F),
+            glm::vec3(0.30F, 0.60F, 0.85F),
+            0.25F,
+            car_rotation
+        );
+
+        // Prednji levi točak
+        draw_car_part(
+            car_position,
+            glm::vec3(-1.22F, 0.38F, 0.95F),
+            glm::vec3(0.38F, 0.68F, 0.68F),
+            glm::vec3(0.015F, 0.015F, 0.015F),
+            1.0F,
+            car_rotation
+        );
+
+        // Prednji desni točak
+        draw_car_part(
+            car_position,
+            glm::vec3(1.22F, 0.38F, 0.95F),
+            glm::vec3(0.38F, 0.68F, 0.68F),
+            glm::vec3(0.015F, 0.015F, 0.015F),
+            1.0F,
+            car_rotation
+        );
+
+        // Zadnji levi točak
+        draw_car_part(
+            car_position,
+            glm::vec3(-1.22F, 0.38F, -1.45F),
+            glm::vec3(0.38F, 0.68F, 0.68F),
+            glm::vec3(0.015F, 0.015F, 0.015F),
+            1.0F,
+            car_rotation
+        );
+
+        // Zadnji desni točak
+        draw_car_part(
+            car_position,
+            glm::vec3(1.22F, 0.38F, -1.45F),
+            glm::vec3(0.38F, 0.68F, 0.68F),
+            glm::vec3(0.015F, 0.015F, 0.015F),
+            1.0F,
+            car_rotation
+        );
+
+        // Felne levi prednji
+        draw_car_part(
+            car_position,
+            glm::vec3(-1.43F, 0.38F, 0.95F),
+            glm::vec3(0.06F, 0.34F, 0.34F),
+            glm::vec3(0.65F, 0.65F, 0.62F),
+            1.0F,
+            car_rotation
+        );
+
+        // Felne desni prednji
+        draw_car_part(
+            car_position,
+            glm::vec3(1.43F, 0.38F, 0.95F),
+            glm::vec3(0.06F, 0.34F, 0.34F),
+            glm::vec3(0.65F, 0.65F, 0.62F),
+            1.0F,
+            car_rotation
+        );
+
+        // Felne levi zadnji
+        draw_car_part(
+            car_position,
+            glm::vec3(-1.43F, 0.38F, -1.45F),
+            glm::vec3(0.06F, 0.34F, 0.34F),
+            glm::vec3(0.65F, 0.65F, 0.62F),
+            1.0F,
+            car_rotation
+        );
+
+        // Felne desni zadnji
+        draw_car_part(
+            car_position,
+            glm::vec3(1.43F, 0.38F, -1.45F),
+            glm::vec3(0.06F, 0.34F, 0.34F),
+            glm::vec3(0.65F, 0.65F, 0.62F),
+            1.0F,
+            car_rotation
+        );
+
+        // Prednji farovi
+        draw_car_part(
+            car_position,
+            glm::vec3(-0.55F, 0.90F, 1.76F),
+            glm::vec3(0.35F, 0.18F, 0.08F),
+            glm::vec3(1.0F, 0.90F, 0.35F),
+            1.0F,
+            car_rotation
+        );
+
+        draw_car_part(
+            car_position,
+            glm::vec3(0.55F, 0.75F, 1.76F),
+            glm::vec3(0.35F, 0.18F, 0.08F),
+            glm::vec3(1.0F, 0.90F, 0.35F),
+            1.0F,
+            car_rotation
+        );
+
+        // Zadnja svetla
+        draw_car_part(
+            car_position,
+            glm::vec3(-0.65F, 0.90F, -1.72F),
+            glm::vec3(0.28F, 0.18F, 0.08F),
+            glm::vec3(0.95F, 0.03F, 0.03F),
+            1.0F,
+            car_rotation
+        );
+
+        draw_car_part(
+            car_position,
+            glm::vec3(0.65F, 0.90F, -1.72F),
+            glm::vec3(0.28F, 0.18F, 0.08F),
+            glm::vec3(0.95F, 0.03F, 0.03F),
+            1.0F,
+            car_rotation
+        );
+    }
+
+    void draw_cube(const glm::vec3 &position, const glm::vec3 &scale, const glm::vec3 &color, float alpha = 1.0F,
+                   float rotation_y = 0.0F) const {
         glm::mat4 model(1.0F);
         model = glm::translate(model, position);
+        model = glm::rotate(model, rotation_y, glm::vec3(0.0F, 1.0F, 0.0F));
         model = glm::scale(model, scale);
 
         m_shader->set_mat4("model", model);
         m_shader->set_vec3("object_color", color);
+        m_shader->set_float("object_alpha", alpha);
 
         CHECKED_GL_CALL(glDrawArrays, GL_TRIANGLES, 0, 36);
     }
