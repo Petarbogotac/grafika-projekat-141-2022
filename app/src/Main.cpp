@@ -21,7 +21,12 @@ protected:
         CHECKED_GL_CALL(glEnable, GL_BLEND);
         CHECKED_GL_CALL(glBlendFunc, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
 
-        m_shader = engine::core::Controller::get<engine::resources::ResourcesController>()->shader("garage");
+        const auto resources = engine::core::Controller::get<engine::resources::ResourcesController>();
+
+        m_shader = resources->shader("garage");
+        m_floor_texture = resources->texture("floor");
+        m_wall_texture = resources->texture("wall");
+        m_garage_door_texture = resources->texture("garage_door");
 
         setup_cube();
     }
@@ -51,15 +56,49 @@ protected:
 
         CHECKED_GL_CALL(glBindVertexArray, m_cube_vao);
 
-        draw_cube(glm::vec3(0.0F, -0.05F, 0.0F), glm::vec3(8.0F, 0.1F, 10.0F), glm::vec3(0.42F, 0.42F, 0.42F));
+        draw_textured_cube(
+            glm::vec3(0.0F, 2.5F, -5.0F),
+            glm::vec3(8.0F, 5.0F, 0.15F),
+            glm::vec3(0.85F, 0.85F, 0.85F),
+            m_wall_texture,
+            0.30F
+        );
 
-        draw_cube(glm::vec3(0.0F, 2.5F, -5.0F), glm::vec3(8.0F, 5.0F, 0.15F), glm::vec3(0.50F, 0.50F, 0.48F));
+        draw_textured_cube(
+            glm::vec3(0.0F, -0.05F, 0.0F),
+            glm::vec3(8.0F, 0.1F, 10.0F),
+            glm::vec3(1.0F, 1.0F, 1.0F),
+            m_floor_texture,
+            0.35F
+        );
 
-        draw_cube(glm::vec3(-4.0F, 2.5F, 0.0F), glm::vec3(0.15F, 5.0F, 10.0F), glm::vec3(0.46F, 0.46F, 0.44F));
+        draw_textured_cube(
+            glm::vec3(-4.0F, 2.5F, 0.0F),
+            glm::vec3(0.15F, 5.0F, 10.0F),
+            glm::vec3(0.85F, 0.85F, 0.85F),
+            m_wall_texture,
+            0.30F
+        );
 
-        draw_cube(glm::vec3(4.0F, 2.5F, 0.0F), glm::vec3(0.15F, 5.0F, 10.0F), glm::vec3(0.46F, 0.46F, 0.44F));
+        draw_textured_cube(
+            glm::vec3(4.0F, 2.5F, 0.0F),
+            glm::vec3(0.15F, 5.0F, 10.0F),
+            glm::vec3(0.85F, 0.85F, 0.85F),
+            m_wall_texture,
+            0.30F
+        );
 
-        draw_cube(glm::vec3(0.0F, 5.0F, 0.0F), glm::vec3(8.0F, 0.15F, 10.0F), glm::vec3(0.36F, 0.36F, 0.35F));
+        draw_textured_cube(
+            glm::vec3(0.0F, 5.0F, 0.0F),
+            glm::vec3(8.0F, 0.15F, 10.0F),
+            glm::vec3(0.80F, 0.80F, 0.80F),
+            m_wall_texture,
+            0.30F
+        );
+
+        draw_garage_door();
+
+        draw_shelf();
 
         draw_car();
 
@@ -135,6 +174,94 @@ private:
         CHECKED_GL_CALL(glBindVertexArray, 0);
     }
 
+    void draw_garage_door() const {
+        // Velika garažna vrata skoro preko celog zadnjeg zida
+        draw_textured_cube(
+            glm::vec3(0.0F, 2.25F, -4.82F),
+            glm::vec3(6.8F, 4.25F, 0.08F),
+            glm::vec3(1.0F, 1.0F, 1.0F),
+            m_garage_door_texture,
+            0.30F
+        );
+
+        const glm::vec3 frame_color(0.08F, 0.08F, 0.08F);
+
+        // Levi okvir
+        draw_cube(
+            glm::vec3(-3.45F, 2.25F, -4.73F),
+            glm::vec3(0.12F, 4.35F, 0.08F),
+            frame_color
+        );
+
+        // Desni okvir
+        draw_cube(
+            glm::vec3(3.45F, 2.25F, -4.73F),
+            glm::vec3(0.12F, 4.35F, 0.08F),
+            frame_color
+        );
+
+        // Gornji okvir
+        draw_cube(
+            glm::vec3(0.0F, 4.42F, -4.73F),
+            glm::vec3(7.0F, 0.12F, 0.08F),
+            frame_color
+        );
+    }
+
+    void draw_shelf() const {
+        const glm::vec3 wood_color(0.45F, 0.28F, 0.12F);
+        const glm::vec3 metal_color(0.10F, 0.10F, 0.11F);
+
+        // Donja polica
+        draw_cube(
+            glm::vec3(-3.55F, 0.45F, -1.40F),
+            glm::vec3(0.70F, 0.08F, 2.40F),
+            wood_color
+        );
+
+        // Srednja polica
+        draw_cube(
+            glm::vec3(-3.55F, 1.10F, -1.40F),
+            glm::vec3(0.70F, 0.08F, 2.40F),
+            wood_color
+        );
+
+        // Gornja polica
+        draw_cube(
+            glm::vec3(-3.55F, 1.75F, -1.40F),
+            glm::vec3(0.70F, 0.08F, 2.40F),
+            wood_color
+        );
+
+        // Prednji levi nogar
+        draw_cube(
+            glm::vec3(-3.20F, 0.90F, -2.55F),
+            glm::vec3(0.08F, 1.80F, 0.08F),
+            metal_color
+        );
+
+        // Prednji desni nogar
+        draw_cube(
+            glm::vec3(-3.20F, 0.90F, -0.25F),
+            glm::vec3(0.08F, 1.80F, 0.08F),
+            metal_color
+        );
+
+        // Zadnji levi nogar - bliže levom zidu
+        draw_cube(
+            glm::vec3(-3.88F, 0.90F, -2.55F),
+            glm::vec3(0.08F, 1.80F, 0.08F),
+            metal_color
+        );
+
+        // Zadnji desni nogar - bliže levom zidu
+        draw_cube(
+            glm::vec3(-3.88F, 0.90F, -0.25F),
+            glm::vec3(0.08F, 1.80F, 0.08F),
+            metal_color
+        );
+    }
+
     void draw_car_part(const glm::vec3 &car_position, const glm::vec3 &local_position, const glm::vec3 &scale,
                        const glm::vec3 &color, float alpha, float car_rotation
     ) const {
@@ -159,7 +286,7 @@ private:
             1.0F,
             car_rotation
         );
-        
+
         // Hauba
         draw_car_part(
             car_position,
@@ -349,6 +476,28 @@ private:
         m_shader->set_mat4("model", model);
         m_shader->set_vec3("object_color", color);
         m_shader->set_float("object_alpha", alpha);
+        m_shader->set_bool("use_texture", false);
+
+        CHECKED_GL_CALL(glDrawArrays, GL_TRIANGLES, 0, 36);
+    }
+
+    void draw_textured_cube(const glm::vec3 &position, const glm::vec3 &scale, const glm::vec3 &color,
+                            engine::resources::Texture *texture, float texture_repeat, float alpha = 1.0F,
+                            float rotation_y = 0.0F
+    ) const {
+        glm::mat4 model(1.0F);
+        model = glm::translate(model, position);
+        model = glm::rotate(model, rotation_y, glm::vec3(0.0F, 1.0F, 0.0F));
+        model = glm::scale(model, scale);
+
+        texture->bind(GL_TEXTURE0);
+
+        m_shader->set_mat4("model", model);
+        m_shader->set_vec3("object_color", color);
+        m_shader->set_float("object_alpha", alpha);
+        m_shader->set_bool("use_texture", true);
+        m_shader->set_int("object_texture", 0);
+        m_shader->set_float("texture_repeat", texture_repeat);
 
         CHECKED_GL_CALL(glDrawArrays, GL_TRIANGLES, 0, 36);
     }
@@ -357,6 +506,9 @@ private:
     unsigned m_cube_vbo{0};
 
     engine::resources::Shader *m_shader{nullptr};
+    engine::resources::Texture *m_floor_texture{nullptr};
+    engine::resources::Texture *m_wall_texture{nullptr};
+    engine::resources::Texture *m_garage_door_texture{nullptr};
 };
 
 class GarageApp final : public engine::core::App {

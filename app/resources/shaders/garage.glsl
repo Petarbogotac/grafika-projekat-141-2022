@@ -33,6 +33,10 @@ uniform vec3 light_direction;
 uniform vec3 light_color;
 uniform float ambient_strength;
 
+uniform bool use_texture;
+uniform sampler2D object_texture;
+uniform float texture_repeat;
+
 out vec4 frag_color;
 
 void main() {
@@ -44,7 +48,23 @@ void main() {
     vec3 ambient = ambient_strength * light_color;
     vec3 diffuse = diffuse_strength * light_color;
 
-    vec3 result = (ambient + diffuse) * object_color;
+    vec3 base_color = object_color;
+
+    if (use_texture) {
+        vec2 uv;
+
+        if (abs(normalized_normal.y) > 0.5) {
+            uv = frag_position.xz * texture_repeat;
+        } else if (abs(normalized_normal.x) > 0.5) {
+            uv = frag_position.zy * texture_repeat;
+        } else {
+            uv = frag_position.xy * texture_repeat;
+        }
+
+        base_color = texture(object_texture, uv).rgb * object_color;
+    }
+
+    vec3 result = (ambient + diffuse) * base_color;
 
     frag_color = vec4(result, object_alpha);
 }
