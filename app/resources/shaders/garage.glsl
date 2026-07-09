@@ -33,6 +33,10 @@ uniform vec3 light_direction;
 uniform vec3 light_color;
 uniform float ambient_strength;
 
+uniform vec3 point_light_position;
+uniform vec3 point_light_color;
+uniform float point_light_strength;
+
 uniform bool use_texture;
 uniform sampler2D object_texture;
 uniform float texture_repeat;
@@ -41,12 +45,6 @@ out vec4 frag_color;
 
 void main() {
     vec3 normalized_normal = normalize(normal);
-    vec3 normalized_light_direction = normalize(-light_direction);
-
-    float diffuse_strength = max(dot(normalized_normal, normalized_light_direction), 0.0);
-
-    vec3 ambient = ambient_strength * light_color;
-    vec3 diffuse = diffuse_strength * light_color;
 
     vec3 base_color = object_color;
 
@@ -64,7 +62,25 @@ void main() {
         base_color = texture(object_texture, uv).rgb * object_color;
     }
 
-    vec3 result = (ambient + diffuse) * base_color;
+    // Directional light
+    vec3 normalized_light_direction = normalize(-light_direction);
+    float directional_diffuse_strength = max(dot(normalized_normal, normalized_light_direction), 0.0);
+
+    vec3 ambient = ambient_strength * light_color;
+    vec3 directional_diffuse = directional_diffuse_strength * light_color;
+
+    // Point light lampa
+    vec3 point_direction = point_light_position - frag_position;
+    float distance_to_light = length(point_direction);
+    vec3 normalized_point_direction = normalize(point_direction);
+
+    float point_diffuse_strength = max(dot(normalized_normal, normalized_point_direction), 0.0);
+
+    float attenuation = 1.0 / (1.0 + 0.35 * distance_to_light + 0.14 * distance_to_light * distance_to_light);
+
+    vec3 point_diffuse = point_diffuse_strength * point_light_color * attenuation * point_light_strength;
+
+    vec3 result = (ambient + directional_diffuse + point_diffuse) * base_color;
 
     frag_color = vec4(result, object_alpha);
 }

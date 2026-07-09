@@ -50,9 +50,13 @@ protected:
         m_shader->set_mat4("view", view);
         m_shader->set_mat4("projection", projection);
 
-        m_shader->set_vec3("light_direction", glm::vec3(-0.3F, -1.0F, -0.4F));
-        m_shader->set_vec3("light_color", glm::vec3(1.0F, 0.95F, 0.85F));
-        m_shader->set_float("ambient_strength", 0.35F);
+        m_shader->set_vec3("light_direction", glm::vec3(0.35F, 1.0F, 0.25F));
+        m_shader->set_vec3("light_color", glm::vec3(0.55F, 0.55F, 0.60F));
+        m_shader->set_float("ambient_strength", 0.5F);
+
+        m_shader->set_vec3("point_light_position", glm::vec3(0.0F, 4.00F, -0.6F));
+        m_shader->set_vec3("point_light_color", glm::vec3(1.0F, 0.82F, 0.45F));
+        m_shader->set_float("point_light_strength", 2.00F);
 
         CHECKED_GL_CALL(glBindVertexArray, m_cube_vao);
 
@@ -99,6 +103,8 @@ protected:
         draw_garage_door();
 
         draw_shelf();
+
+        draw_lamp();
 
         draw_car();
 
@@ -259,6 +265,29 @@ private:
             glm::vec3(-3.88F, 0.90F, -0.25F),
             glm::vec3(0.08F, 1.80F, 0.08F),
             metal_color
+        );
+    }
+
+    void draw_lamp() const {
+        // Kabl
+        draw_cube(
+            glm::vec3(0.0F, 4.65F, -0.6F),
+            glm::vec3(0.05F, 0.65F, 0.05F),
+            glm::vec3(0.02F, 0.02F, 0.02F)
+        );
+
+        // Kućište lampe
+        draw_cube(
+            glm::vec3(0.0F, 4.30F, -0.6F),
+            glm::vec3(0.75F, 0.18F, 0.75F),
+            glm::vec3(0.18F, 0.18F, 0.18F)
+        );
+
+        // Sijalica
+        draw_cube(
+            glm::vec3(0.0F, 4.12F, -0.6F),
+            glm::vec3(0.35F, 0.25F, 0.35F),
+            glm::vec3(1.0F, 0.86F, 0.35F)
         );
     }
 
