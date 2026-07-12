@@ -47,8 +47,8 @@ su napravljeni rucno od prostih geometrijskih tela
 
 ## Textures
 
-Floor texture: concrete floor texture  
-Wall texture: concrete wall texture  
-Garage door texture: metal texture
+Tekstura poda: https://ambientcg.com/view?id=Concrete008  
+Tekstura zidova: https://ambientcg.com/view?id=Concrete030  
+Tekstura garaznih vrata: https://ambientcg.com/view?id=CorrugatedSteel009
 
 {OTHER-RESOURCES}
