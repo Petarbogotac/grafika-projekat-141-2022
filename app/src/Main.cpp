@@ -3,6 +3,7 @@
 
 #include <array>
 #include <memory>
+#include <chrono>
 #include <string_view>
 
 #include <glm/glm.hpp>
@@ -31,6 +32,66 @@ protected:
         setup_cube();
     }
 
+    void poll_events() override {
+        const auto platform = engine::core::Controller::get<engine::platform::PlatformController>();
+
+        if (platform->key(engine::platform::KeyId::KEY_E).state() == engine::platform::Key::State::JustPressed
+            && m_lamp_event_stage == 0) {
+            m_lamp_pending_on = !m_lamp_on;
+
+            // Ako je lampa upaljena, ugasi je odmah bez treperenja
+            if (!m_lamp_pending_on) {
+                m_lamp_on = false;
+                m_lamp_event_stage = 2;
+                m_lamp_event_start_time = std::chrono::steady_clock::now();
+            }
+            // Ako je lampa ugašena, pokreni treperenje pre paljenja
+            else {
+                m_lamp_event_stage = 1;
+                m_lamp_event_start_time = std::chrono::steady_clock::now();
+            }
+        }
+
+        if (platform->key(engine::platform::KeyId::KEY_R).state() == engine::platform::Key::State::JustPressed
+            && m_car_event_stage == 0) {
+            m_car_event_stage = 1;
+            m_car_event_start_time = std::chrono::steady_clock::now();
+        }
+    }
+
+    void update() override {
+        if (m_lamp_event_stage != 0) {
+            const float elapsed = lamp_event_elapsed_seconds();
+
+            // treperenje pre paljenja
+            if (m_lamp_event_stage == 1 && elapsed >= m_lamp_flicker_duration_seconds) {
+                m_lamp_on = true;
+                m_lamp_event_stage = 2;
+                m_lamp_event_start_time = std::chrono::steady_clock::now();
+            }
+
+            // kratka stabilizacija nakon promene stanja
+            else if (m_lamp_event_stage == 2 && elapsed >= m_lamp_stabilization_duration_seconds) {
+                m_lamp_event_stage = 0;
+            }
+        }
+
+        if (m_car_event_stage != 0) {
+            const float elapsed = car_event_elapsed_seconds();
+
+            // cekanje 2 sekunde nakon pritiska na R
+            if (m_car_event_stage == 1 && elapsed >= m_car_wait_seconds) {
+                m_car_event_stage = 2;
+                m_car_event_start_time = std::chrono::steady_clock::now();
+            }
+
+            // auto se rotira za 360 stepeni
+            else if (m_car_event_stage == 2 && elapsed >= m_car_rotation_duration_seconds) {
+                m_car_event_stage = 0;
+            }
+        }
+    }
+
     void draw() override {
         CHECKED_GL_CALL(glClearColor, 0.05F, 0.05F, 0.05F, 1.0F);
         engine::graphics::OpenGL::clear_buffers();
@@ -56,7 +117,7 @@ protected:
 
         m_shader->set_vec3("point_light_position", glm::vec3(0.0F, 4.00F, -0.6F));
         m_shader->set_vec3("point_light_color", glm::vec3(1.0F, 0.82F, 0.45F));
-        m_shader->set_float("point_light_strength", 2.00F);
+        m_shader->set_float("point_light_strength", current_lamp_strength());
 
         CHECKED_GL_CALL(glBindVertexArray, m_cube_vao);
 
@@ -268,7 +329,41 @@ private:
         );
     }
 
+    float car_event_elapsed_seconds() const {
+        return std::chrono::duration<float>(std::chrono::steady_clock::now() - m_car_event_start_time).count();
+    }
+
+    float lamp_event_elapsed_seconds() const {
+        return std::chrono::duration<float>(std::chrono::steady_clock::now() - m_lamp_event_start_time).count();
+    }
+
+    float current_lamp_strength() const {
+        if (m_lamp_event_stage == 1) {
+            const float elapsed = lamp_event_elapsed_seconds();
+            const int flicker_step = static_cast<int>(elapsed * 14.0F);
+
+            if (flicker_step % 2 == 0) {
+                return m_lamp_on_strength;
+            }
+
+            return 0.05F;
+        }
+
+        if (m_lamp_on) {
+            return m_lamp_on_strength;
+        }
+
+        return 0.0F;
+    }
+
     void draw_lamp() const {
+        const float lamp_strength = current_lamp_strength();
+
+        const glm::vec3 bulb_color =
+                lamp_strength > 0.1F ? glm::vec3(1.0F, 0.86F, 0.35F) : glm::vec3(0.35F, 0.35F, 0.32F);
+
+        const float halo_alpha = lamp_strength > 0.1F ? 0.45F : 0.0F;
+
         // Kabl
         draw_cube(
             glm::vec3(0.0F, 4.65F, -0.6F),
@@ -287,7 +382,7 @@ private:
         draw_cube(
             glm::vec3(0.0F, 4.12F, -0.6F),
             glm::vec3(0.35F, 0.25F, 0.35F),
-            glm::vec3(1.0F, 0.86F, 0.35F)
+            bulb_color
         );
     }
 
@@ -302,9 +397,22 @@ private:
         draw_cube(car_position + rotated_position, scale, color, alpha, car_rotation);
     }
 
+    float current_car_rotation() const {
+        const float base_rotation = glm::radians(90.0F);
+
+        if (m_car_event_stage != 2) {
+            return base_rotation;
+        }
+
+        const float elapsed = car_event_elapsed_seconds();
+        const float progress = glm::clamp(elapsed / m_car_rotation_duration_seconds, 0.0F, 1.0F);
+
+        return base_rotation + glm::radians(360.0F) * progress;
+    }
+
     void draw_car() const {
         const glm::vec3 car_position(0.0F, 0.0F, -1.0F);
-        const float car_rotation = glm::radians(90.0F);
+        const float car_rotation = current_car_rotation();
 
         // Donje deo
         draw_car_part(
@@ -468,7 +576,7 @@ private:
 
         draw_car_part(
             car_position,
-            glm::vec3(0.55F, 0.75F, 1.76F),
+            glm::vec3(0.55F, 0.90F, 1.76F),
             glm::vec3(0.35F, 0.18F, 0.08F),
             glm::vec3(1.0F, 0.90F, 0.35F),
             1.0F,
@@ -534,6 +642,28 @@ private:
     unsigned m_cube_vao{0};
     unsigned m_cube_vbo{0};
 
+    //----------------------------------
+    bool m_lamp_on{true};
+    bool m_lamp_pending_on{true};
+
+    int m_lamp_event_stage{0};
+
+    std::chrono::steady_clock::time_point m_lamp_event_start_time{std::chrono::steady_clock::now()};
+
+    float m_lamp_flicker_duration_seconds{0.8F};
+    float m_lamp_stabilization_duration_seconds{0.35F};
+
+    float m_lamp_on_strength{2.0F};
+
+    //----------------------------------------
+    int m_car_event_stage{0};
+
+    std::chrono::steady_clock::time_point m_car_event_start_time{std::chrono::steady_clock::now()};
+
+    float m_car_wait_seconds{2.0F};
+    float m_car_rotation_duration_seconds{3.0F};
+
+    //----------------------------------------------
     engine::resources::Shader *m_shader{nullptr};
     engine::resources::Texture *m_floor_texture{nullptr};
     engine::resources::Texture *m_wall_texture{nullptr};
