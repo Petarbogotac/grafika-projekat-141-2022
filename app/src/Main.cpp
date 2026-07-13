@@ -1,5 +1,6 @@
-#include <glad/glad.h>
 #include <engine/core/Engine.hpp>
+#include <engine/graphics/GraphicsController.hpp>
+
 
 #include <array>
 #include <memory>
@@ -17,11 +18,6 @@ public:
 
 protected:
     void initialize() override {
-        engine::graphics::OpenGL::enable_depth_testing();
-
-        CHECKED_GL_CALL(glEnable, GL_BLEND);
-        CHECKED_GL_CALL(glBlendFunc, GL_SRC_ALPHA, GL_ONE_MINUS_SRC_ALPHA);
-
         const auto resources = engine::core::Controller::get<engine::resources::ResourcesController>();
 
         m_shader = resources->shader("garage");
@@ -29,7 +25,11 @@ protected:
         m_wall_texture = resources->texture("wall");
         m_garage_door_texture = resources->texture("garage_door");
 
-        setup_cube();
+        const auto graphics = engine::core::Controller::get<engine::graphics::GraphicsController>();
+
+        graphics->camera()->Position = glm::vec3(0.0F, 2.2F, 8.0F);
+        graphics->camera()->Front = glm::normalize(glm::vec3(0.0F, 1.5F, 0.0F) - graphics->camera()->Position);
+        graphics->camera()->Up = glm::vec3(0.0F, 1.0F, 0.0F);
     }
 
     void poll_events() override {
@@ -93,23 +93,14 @@ protected:
     }
 
     void draw() override {
-        CHECKED_GL_CALL(glClearColor, 0.05F, 0.05F, 0.05F, 1.0F);
-        engine::graphics::OpenGL::clear_buffers();
+        const auto graphics = engine::core::Controller::get<engine::graphics::GraphicsController>();
 
-        const auto platform = engine::core::Controller::get<engine::platform::PlatformController>();
-
-        const float width = static_cast<float>(platform->window()->width());
-        const float height = static_cast<float>(platform->window()->height());
-
-        const glm::mat4 view =
-                glm::lookAt(glm::vec3(0.0F, 2.2F, 8.0F), glm::vec3(0.0F, 1.5F, 0.0F), glm::vec3(0.0F, 1.0F, 0.0F));
-
-        const glm::mat4 projection = glm::perspective(glm::radians(45.0F), width / height, 0.1F, 100.0F);
+        graphics->clear_screen(glm::vec4(0.05F, 0.05F, 0.05F, 1.0F));
 
         m_shader->use();
 
-        m_shader->set_mat4("view", view);
-        m_shader->set_mat4("projection", projection);
+        m_shader->set_mat4("view", graphics->camera()->view_matrix());
+        m_shader->set_mat4("projection", graphics->projection_matrix());
 
         m_shader->set_vec3("light_direction", glm::vec3(0.35F, 1.0F, 0.25F));
         m_shader->set_vec3("light_color", glm::vec3(0.55F, 0.55F, 0.60F));
@@ -119,14 +110,12 @@ protected:
         m_shader->set_vec3("point_light_color", glm::vec3(1.0F, 0.82F, 0.45F));
         m_shader->set_float("point_light_strength", current_lamp_strength());
 
-        CHECKED_GL_CALL(glBindVertexArray, m_cube_vao);
-
         draw_textured_cube(
             glm::vec3(0.0F, 2.5F, -5.0F),
             glm::vec3(8.0F, 5.0F, 0.15F),
             glm::vec3(0.85F, 0.85F, 0.85F),
             m_wall_texture,
-            0.30F
+            3.00F
         );
 
         draw_textured_cube(
@@ -134,7 +123,7 @@ protected:
             glm::vec3(8.0F, 0.1F, 10.0F),
             glm::vec3(1.0F, 1.0F, 1.0F),
             m_floor_texture,
-            0.35F
+            5.00F
         );
 
         draw_textured_cube(
@@ -142,7 +131,7 @@ protected:
             glm::vec3(0.15F, 5.0F, 10.0F),
             glm::vec3(0.85F, 0.85F, 0.85F),
             m_wall_texture,
-            0.30F
+            3.00F
         );
 
         draw_textured_cube(
@@ -150,7 +139,7 @@ protected:
             glm::vec3(0.15F, 5.0F, 10.0F),
             glm::vec3(0.85F, 0.85F, 0.85F),
             m_wall_texture,
-            0.30F
+            3.00F
         );
 
         draw_textured_cube(
@@ -158,7 +147,7 @@ protected:
             glm::vec3(8.0F, 0.15F, 10.0F),
             glm::vec3(0.80F, 0.80F, 0.80F),
             m_wall_texture,
-            0.30F
+            3.00F
         );
 
         draw_garage_door();
@@ -168,79 +157,13 @@ protected:
         draw_lamp();
 
         draw_car();
-
-        CHECKED_GL_CALL(glBindVertexArray, 0);
     }
 
     void end_draw() override {
         engine::core::Controller::get<engine::platform::PlatformController>()->swap_buffers();
     }
 
-    void terminate() override {
-        if (m_cube_vbo != 0) {
-            CHECKED_GL_CALL(glDeleteBuffers, 1, &m_cube_vbo);
-        }
-
-        if (m_cube_vao != 0) {
-            CHECKED_GL_CALL(glDeleteVertexArrays, 1, &m_cube_vao);
-        }
-    }
-
 private:
-    void setup_cube() {
-        const std::array<float, 216> vertices = {
-            -0.5F, -0.5F, -0.5F, 0.0F, 0.0F, -1.0F, 0.5F, -0.5F, -0.5F, 0.0F, 0.0F, -1.0F,
-            0.5F, 0.5F, -0.5F, 0.0F, 0.0F, -1.0F, 0.5F, 0.5F, -0.5F, 0.0F, 0.0F, -1.0F,
-            -0.5F, 0.5F, -0.5F, 0.0F, 0.0F, -1.0F, -0.5F, -0.5F, -0.5F, 0.0F, 0.0F, -1.0F,
-
-            -0.5F, -0.5F, 0.5F, 0.0F, 0.0F, 1.0F, 0.5F, -0.5F, 0.5F, 0.0F, 0.0F, 1.0F,
-            0.5F, 0.5F, 0.5F, 0.0F, 0.0F, 1.0F, 0.5F, 0.5F, 0.5F, 0.0F, 0.0F, 1.0F,
-            -0.5F, 0.5F, 0.5F, 0.0F, 0.0F, 1.0F, -0.5F, -0.5F, 0.5F, 0.0F, 0.0F, 1.0F,
-
-            -0.5F, 0.5F, 0.5F, -1.0F, 0.0F, 0.0F, -0.5F, 0.5F, -0.5F, -1.0F, 0.0F, 0.0F,
-            -0.5F, -0.5F, -0.5F, -1.0F, 0.0F, 0.0F, -0.5F, -0.5F, -0.5F, -1.0F, 0.0F, 0.0F,
-            -0.5F, -0.5F, 0.5F, -1.0F, 0.0F, 0.0F, -0.5F, 0.5F, 0.5F, -1.0F, 0.0F, 0.0F,
-
-            0.5F, 0.5F, 0.5F, 1.0F, 0.0F, 0.0F, 0.5F, 0.5F, -0.5F, 1.0F, 0.0F, 0.0F,
-            0.5F, -0.5F, -0.5F, 1.0F, 0.0F, 0.0F, 0.5F, -0.5F, -0.5F, 1.0F, 0.0F, 0.0F,
-            0.5F, -0.5F, 0.5F, 1.0F, 0.0F, 0.0F, 0.5F, 0.5F, 0.5F, 1.0F, 0.0F, 0.0F,
-
-            -0.5F, -0.5F, -0.5F, 0.0F, -1.0F, 0.0F, 0.5F, -0.5F, -0.5F, 0.0F, -1.0F, 0.0F,
-            0.5F, -0.5F, 0.5F, 0.0F, -1.0F, 0.0F, 0.5F, -0.5F, 0.5F, 0.0F, -1.0F, 0.0F,
-            -0.5F, -0.5F, 0.5F, 0.0F, -1.0F, 0.0F, -0.5F, -0.5F, -0.5F, 0.0F, -1.0F, 0.0F,
-
-            -0.5F, 0.5F, -0.5F, 0.0F, 1.0F, 0.0F, 0.5F, 0.5F, -0.5F, 0.0F, 1.0F, 0.0F,
-            0.5F, 0.5F, 0.5F, 0.0F, 1.0F, 0.0F, 0.5F, 0.5F, 0.5F, 0.0F, 1.0F, 0.0F,
-            -0.5F, 0.5F, 0.5F, 0.0F, 1.0F, 0.0F, -0.5F, 0.5F, -0.5F, 0.0F, 1.0F, 0.0F,
-        };
-
-        CHECKED_GL_CALL(glGenVertexArrays, 1, &m_cube_vao);
-        CHECKED_GL_CALL(glGenBuffers, 1, &m_cube_vbo);
-
-        CHECKED_GL_CALL(glBindVertexArray, m_cube_vao);
-
-        CHECKED_GL_CALL(glBindBuffer, GL_ARRAY_BUFFER, m_cube_vbo);
-        CHECKED_GL_CALL(glBufferData, GL_ARRAY_BUFFER, vertices.size() * sizeof(float), vertices.data(),
-                        GL_STATIC_DRAW);
-
-        CHECKED_GL_CALL(glVertexAttribPointer, 0, 3, GL_FLOAT, GL_FALSE, 6 * sizeof(float), nullptr);
-        CHECKED_GL_CALL(glEnableVertexAttribArray, 0);
-
-        CHECKED_GL_CALL(
-            glVertexAttribPointer,
-            1,
-            3,
-            GL_FLOAT,
-            GL_FALSE,
-            6 * sizeof(float),
-            reinterpret_cast<void *>(3 * sizeof(float))
-        );
-        CHECKED_GL_CALL(glEnableVertexAttribArray, 1);
-
-        CHECKED_GL_CALL(glBindBuffer, GL_ARRAY_BUFFER, 0);
-        CHECKED_GL_CALL(glBindVertexArray, 0);
-    }
-
     void draw_garage_door() const {
         // Velika garažna vrata skoro preko celog zadnjeg zida
         draw_textured_cube(
@@ -248,7 +171,7 @@ private:
             glm::vec3(6.8F, 4.25F, 0.08F),
             glm::vec3(1.0F, 1.0F, 1.0F),
             m_garage_door_texture,
-            0.30F
+            1.0F
         );
 
         const glm::vec3 frame_color(0.08F, 0.08F, 0.08F);
@@ -603,44 +526,47 @@ private:
         );
     }
 
-    void draw_cube(const glm::vec3 &position, const glm::vec3 &scale, const glm::vec3 &color, float alpha = 1.0F,
-                   float rotation_y = 0.0F) const {
-        glm::mat4 model(1.0F);
-        model = glm::translate(model, position);
-        model = glm::rotate(model, rotation_y, glm::vec3(0.0F, 1.0F, 0.0F));
-        model = glm::scale(model, scale);
-
-        m_shader->set_mat4("model", model);
-        m_shader->set_vec3("object_color", color);
-        m_shader->set_float("object_alpha", alpha);
-        m_shader->set_bool("use_texture", false);
-
-        CHECKED_GL_CALL(glDrawArrays, GL_TRIANGLES, 0, 36);
-    }
-
-    void draw_textured_cube(const glm::vec3 &position, const glm::vec3 &scale, const glm::vec3 &color,
-                            engine::resources::Texture *texture, float texture_repeat, float alpha = 1.0F,
-                            float rotation_y = 0.0F
+    void draw_cube(
+        const glm::vec3 &position,
+        const glm::vec3 &scale,
+        const glm::vec3 &color,
+        float alpha = 1.0F,
+        float rotation_y = 0.0F
     ) const {
-        glm::mat4 model(1.0F);
-        model = glm::translate(model, position);
-        model = glm::rotate(model, rotation_y, glm::vec3(0.0F, 1.0F, 0.0F));
-        model = glm::scale(model, scale);
+        const auto graphics = engine::core::Controller::get<engine::graphics::GraphicsController>();
 
-        texture->bind(GL_TEXTURE0);
-
-        m_shader->set_mat4("model", model);
-        m_shader->set_vec3("object_color", color);
-        m_shader->set_float("object_alpha", alpha);
-        m_shader->set_bool("use_texture", true);
-        m_shader->set_int("object_texture", 0);
-        m_shader->set_float("texture_repeat", texture_repeat);
-
-        CHECKED_GL_CALL(glDrawArrays, GL_TRIANGLES, 0, 36);
+        graphics->draw_cube(
+            m_shader,
+            position,
+            scale,
+            color,
+            alpha,
+            rotation_y
+        );
     }
 
-    unsigned m_cube_vao{0};
-    unsigned m_cube_vbo{0};
+    void draw_textured_cube(
+        const glm::vec3 &position,
+        const glm::vec3 &scale,
+        const glm::vec3 &color,
+        engine::resources::Texture *texture,
+        float texture_repeat,
+        float alpha = 1.0F,
+        float rotation_y = 0.0F
+    ) const {
+        const auto graphics = engine::core::Controller::get<engine::graphics::GraphicsController>();
+
+        graphics->draw_textured_cube(
+            m_shader,
+            texture,
+            position,
+            scale,
+            color,
+            texture_repeat,
+            alpha,
+            rotation_y
+        );
+    }
 
     //----------------------------------
     bool m_lamp_on{true};

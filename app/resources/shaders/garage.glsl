@@ -3,6 +3,7 @@
 
 layout (location = 0) in vec3 a_pos;
 layout (location = 1) in vec3 a_normal;
+layout (location = 2) in vec2 a_tex_coord;
 
 uniform mat4 model;
 uniform mat4 view;
@@ -10,12 +11,14 @@ uniform mat4 projection;
 
 out vec3 frag_position;
 out vec3 normal;
+out vec2 tex_coord;
 
 void main() {
     vec4 world_position = model * vec4(a_pos, 1.0);
 
     frag_position = world_position.xyz;
     normal = mat3(transpose(inverse(model))) * a_normal;
+    tex_coord = a_tex_coord;
 
     gl_Position = projection * view * world_position;
 }
@@ -25,6 +28,7 @@ void main() {
 
 in vec3 frag_position;
 in vec3 normal;
+in vec2 tex_coord;
 
 uniform vec3 object_color;
 uniform float object_alpha;
@@ -49,27 +53,15 @@ void main() {
     vec3 base_color = object_color;
 
     if (use_texture) {
-        vec2 uv;
-
-        if (abs(normalized_normal.y) > 0.5) {
-            uv = frag_position.xz * texture_repeat;
-        } else if (abs(normalized_normal.x) > 0.5) {
-            uv = frag_position.zy * texture_repeat;
-        } else {
-            uv = frag_position.xy * texture_repeat;
-        }
-
-        base_color = texture(object_texture, uv).rgb * object_color;
+        base_color = texture(object_texture, tex_coord * texture_repeat).rgb * object_color;
     }
 
-    // Directional light
     vec3 normalized_light_direction = normalize(-light_direction);
     float directional_diffuse_strength = max(dot(normalized_normal, normalized_light_direction), 0.0);
 
     vec3 ambient = ambient_strength * light_color;
     vec3 directional_diffuse = directional_diffuse_strength * light_color;
 
-    // Point light lampa
     vec3 point_direction = point_light_position - frag_position;
     float distance_to_light = length(point_direction);
     vec3 normalized_point_direction = normalize(point_direction);
