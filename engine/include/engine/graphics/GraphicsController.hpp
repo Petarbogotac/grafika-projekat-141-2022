@@ -176,13 +176,6 @@ namespace engine::graphics {
         }
 
     private:
-        struct CarPart {
-            glm::vec3 local_position;
-            glm::vec3 scale;
-            glm::vec3 color;
-            float alpha;
-        };
-
         void initialize() override;
 
         void setup_cube();
