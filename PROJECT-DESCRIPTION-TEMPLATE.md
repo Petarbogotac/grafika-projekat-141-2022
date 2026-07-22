@@ -1,22 +1,27 @@
-# {NAME-OF-THE-PROJECT}
+# Scena garaze
 
-{INDEX} - {STUDENT-FULL-NAME}  
-{PROJECT DESCRIPTION}
+141/2022 - Petar Deljanin
+
+Projetak predstavlja jednostavn 3D model garaze sa enterierom
 
 ## Controls
 
-{BUTTON1} -> {ACTION1}  
-{BUTTON2} -> {ACTION2}  
-...  
-{BUTTONN} -> {ACTIONN}
+E -> Pali se i gasi svetlo
+
+R -> Auto se rotira oko svoje ose
 
 ## Features
 
 ### Fundamental:
 
-[ ] Model with lighting
-[ ] Two types of lighting with customizable colors and movement through GUI or ACTIONS
-[ ] {ACTION_X} --- AFTER_M_SECONDS---Triggers---> {EVENT_A} ---> AFTER_N_SECONDS---Triggers---> {EVENT_B}
+[ ] Imamo dva tipa osnovnog osvetljenja point light kao glavni izvor
+svetlosti(lampa), i ambientalno osvetljenje da ne bi sve bilo crno kada se lampa ugasi
+[ ] Pressing E I --- pocinje treperenje svetla --- AFTER 1 SECOND
+--- svetlo se stabilizuje i ostaje upaljeno
+[ ] Pressing E II --- svetlo se gasi
+[ ] Pressing R --- AFTER 2 SECONDS --- auto pocinje da se rotira
+--- AFTER 3.0 SECONDS --- auto se vraca u pocetni
+polozaj
 
 ### Group A:
 
@@ -26,22 +31,24 @@
 [ ] Bloom with the use of HDR
 
 ### Group B:
+
 [ ] Deferred Shading  
 [ ] Point Shadows  
 [ ] SSAO
 
 ### Engine improvement:
 
-[ ] ...
+[ ]
 
 ## Models:
 
-[link1]   
-[link2]
+Nisam koristio vec postojece modele, svi modeli
+su napravljeni rucno od prostih geometrijskih tela
 
 ## Textures
 
-[link1]  
-[link2]
+Tekstura poda: https://ambientcg.com/view?id=Concrete008  
+Tekstura zidova: https://ambientcg.com/view?id=Concrete030  
+Tekstura garaznih vrata: https://ambientcg.com/view?id=CorrugatedSteel009
 
 {OTHER-RESOURCES}
